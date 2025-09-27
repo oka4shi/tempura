@@ -11,7 +11,7 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 
-	"github.com/oka4shi/tempura/backend/logger"
+	"github.com/oka4shi/tempura/backend/pkg/logger"
 )
 
 const DB_PATH = "../data.db"
@@ -31,10 +31,12 @@ type Data struct {
 var sensors = strings.Split(os.Getenv("TEMPURA_SENSORS"), ",")
 
 var (
+	ErrCreateTable = errors.New("DB: Failed to create table")
 	ErrAlreadyExist = errors.New("DB: A datum is exist for that date")
 	ErrInvalidTarget = errors.New("DB: target table is invalid")
 )
-func migrate() {
+
+func migrate(*sql.DB, error) {
 	os.Remove(DB_PATH)
 
 	db, err := sql.Open("sqlite3", DB_PATH)
@@ -42,6 +44,18 @@ func migrate() {
 		logger.Fatal(err)
 	}
 	defer db.Close()
+
+	sqlStml := `
+	CREATE TABLE sensors (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL UNIQUE,
+		location TEXT,
+	);`
+	_, err = db.Exec(sqlStml)
+	if err != nil {
+		logger.Errorf("%q: %s\n", err, sqlStml)
+		return ErrCreateTable
+	}
 
 	for _, s := range sensors {
 		sqlStmt := fmt.Sprintf(`
