@@ -3,36 +3,43 @@ package logger
 import (
 	"log"
 	"os"
+	"runtime"
 	"strings"
 )
 
 var DEBUG = strings.ToLower(os.Getenv("TEMPURA_DEBUG"))
 
 func init() {
-	log.SetFlags(log.Ldate | log.Ltime | log.Lshortfile)
+	log.SetFlags(log.Ldate | log.Ltime)
 }
 
-func Fatal(v ...any) {
-	log.Fatal("[Fatal]", v)
+func Panic(v ...any) {
+	log.Panic(getCallerInfo(), ": [Fatal] ", v)
 }
-func Faltalf(format string, v ...any) {
-	log.Fatalf("[Fatal]"+format, v...)
+func Panicf(format string, v ...any) {
+	log.Panicf(getCallerInfo()+":  [Fatal] "+format, v...)
 }
 
 func Error(v ...any) {
-	log.Print("[Error]", v)
+	log.Print(getCallerInfo(), ": [Error] ", v)
 }
 func Errorf(format string, v ...any) {
-	log.Fatalf("[Error]"+format, v...)
+	log.Printf(getCallerInfo()+": [Error] "+format, v...)
 }
 
 func Info(v ...any) {
 	if DEBUG == "true" {
-		log.Print("[Info]", v)
+		log.Print(getCallerInfo(), ": [Info] ", v)
 	}
 }
+
 func Infof(format string, v ...any) {
 	if DEBUG == "true" {
-		log.Printf("[Info]"+format, v...)
+		log.Printf(getCallerInfo()+": [Info] "+format, v...)
 	}
+}
+
+func getCallerInfo() string {
+	_, file, _, _ := runtime.Caller(2)
+	return file
 }
